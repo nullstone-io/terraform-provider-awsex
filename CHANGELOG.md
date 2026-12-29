@@ -1,4 +1,4 @@
-## 0.1.5 (Unreleased)
+## 0.1.5 (Dec 29, 2026)
 
 FEATURES:
 - New Resource: `awsex_bedrockagentcore_harness_hooks`
