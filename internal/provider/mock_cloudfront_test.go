@@ -14,7 +14,8 @@ import (
 // at it via environment variables, so acceptance tests can exercise the full resource
 // lifecycle without AWS credentials or real infrastructure. Both the provider (via
 // aws-sdk-go-base) and testAccCreateCdn build their config from the environment, so the
-// AWS_ENDPOINT_URL_CLOUDFRONT override reaches every client.
+// AWS_ENDPOINT_URL_CLOUDFRONT override reaches every client. testAccMockAws supplies
+// credentials and STS.
 //
 // Invalidations report "InProgress" on create and "Completed" on the first poll, which
 // satisfies the InvalidationCompletedWaiter on its immediate first attempt.
@@ -42,28 +43,8 @@ func testAccMockCloudfront(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	// aws-sdk-go-base validates credentials with sts:GetCallerIdentity during provider
-	// Configure, so STS needs a mock as well.
-	stsSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/xml")
-		fmt.Fprint(w, `<GetCallerIdentityResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/">
-  <GetCallerIdentityResult>
-    <Arn>arn:aws:iam::123456789012:user/mock</Arn>
-    <UserId>AIDAMOCKMOCKMOCKMOCK</UserId>
-    <Account>123456789012</Account>
-  </GetCallerIdentityResult>
-  <ResponseMetadata><RequestId>00000000-0000-0000-0000-000000000000</RequestId></ResponseMetadata>
-</GetCallerIdentityResponse>`)
-	}))
-	t.Cleanup(stsSrv.Close)
-
+	testAccMockAws(t)
 	t.Setenv("AWS_ENDPOINT_URL_CLOUDFRONT", srv.URL)
-	t.Setenv("AWS_ENDPOINT_URL_STS", stsSrv.URL)
-	t.Setenv("AWS_ACCESS_KEY_ID", "mock")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "mock")
-	t.Setenv("AWS_SESSION_TOKEN", "")
-	t.Setenv("AWS_REGION", "us-east-1")
-	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
 }
 
 func mockCfId(prefix string) string {
